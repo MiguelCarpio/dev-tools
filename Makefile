@@ -47,17 +47,37 @@ SNO_ENABLE_USB_BOOT ?=
 SNO_VMEDIA_UEFI_PATH ?=
 SNO_LIVE_DEBUG ?=
 SNO_DISABLED_IFACES ?=
+
+# SNO variables below are ONLY used by the SNO deployment via ACM
+# (deploy_sno_acm); deploy_sno (bm_sno) does not use them
+SNO_SSH_PUBKEY ?=
+SNO_LABELS ?=
+SNO_NODE_PREFIX ?=
+SNO_NODE_GW ?=
+SNO_NODE_DNS ?=
+SNO_INSTALL_TIMEOUT ?=
+
 PULL_SECRET ?=
 BMC_CREDENTIALS_FILE ?=
 
+# SNO_RELEASE_IMAGE takes precedence; derive it from OPENSHIFT_VERSION
+# otherwise (exported so the deploy_sno_acm recipe scripts receive it)
+ifeq (,$(SNO_RELEASE_IMAGE))
+ifdef OPENSHIFT_VERSION
+export SNO_RELEASE_IMAGE = quay.io/openshift-release-dev/ocp-release:$(OPENSHIFT_VERSION)-x86_64
+endif
+endif
+
 # LVM Storage Configuration
 LVMS_DEVICES ?=
-LVMS_DEVICE_CLASS ?= openstack
-LVMS_CLUSTER_NAME ?= lvmcluster
-LVMS_NAMESPACE ?= openshift-storage
+LVMS_DEVICE_CLASS_NAME ?=
 
 # MultiCluster Engine Configuration
 MCE_VERSION ?=
+
+# Red Hat Advanced Cluster Management (ACM) Configuration
+ACM_VERSION ?=
+ACM_ASSISTED_STORAGE_CLASS ?=
 HCP_CLIENT ?= $(shell which hcp 2>/dev/null || echo $(HOME)/bin/hcp)
 
 # GitOps Configuration
@@ -103,6 +123,18 @@ check-var-%:
 		if [ "$*" = "MCE_VERSION" ]; then \
 			echo "Hint: list available versions with:"; \
 			echo "  oc get packagemanifest multicluster-engine -o jsonpath='{range .status.channels[*]}{.currentCSVDesc.version}{\"\\n\"}{end}' | cut -d. -f1-2"; \
+		fi; \
+		if [ "$*" = "ACM_ASSISTED_STORAGE_CLASS" ]; then \
+			echo "Hint: list the available storage classes with:"; \
+			echo "  oc get storageclass"; \
+		fi; \
+		if [ "$*" = "ACM_VERSION" ]; then \
+			echo "Hint: list available versions with:"; \
+			echo "  oc get packagemanifest advanced-cluster-management -o jsonpath='{range .status.channels[*]}{.name}{\"\\n\"}{end}' | cut -d- -f2"; \
+		fi; \
+		if [ "$*" = "SNO_RELEASE_IMAGE" ]; then \
+			echo "Hint: set the exact image, or set OPENSHIFT_VERSION (e.g. 4.20.46)"; \
+			echo "  and the release image is derived from it"; \
 		fi; \
 		exit 1; \
 	fi
@@ -417,10 +449,11 @@ endif
 
 # Configure LVMCluster device class with thin provisioning (requires LVMS_DEVICES)
 .PHONY: configure_lvms_cluster
-configure_lvms_cluster: check-var-LVMS_DEVICES ## Configure LVMCluster device class
+configure_lvms_cluster: check-var-LVMS_DEVICES check-var-LVMS_DEVICE_CLASS_NAME ## Configure LVMCluster device class
 	@echo "Note: LVMS_DEVICES must be wiped disks (no partitions/filesystems)."
 	@echo "To wipe a disk, get the node with 'oc get nodes', then run:"
 	@echo "  oc debug node/<node-name> -- chroot /host wipefs -a <disk>"
+	@echo "Note: every node must have at least one LVMS_DEVICES path that exists on it."
 	@bash scripts/configure_lvms_cluster.sh
 
 # ============================================================================
@@ -559,12 +592,28 @@ configure_eso_authentication: check-var-OPENSTACK_NAMESPACE clone_gitops_tools #
 		APPROLE_SECRET_ID=$$SECRET_ID
 	@echo "✔ ESO SecretStore configured for namespace: $(OPENSTACK_NAMESPACE)"
 
-##@ 4. Deploy Hosted Control Planes
+##@ 4. Deploy Multicluster Management
 
 # Install MultiCluster Engine Operator via OLM
 .PHONY: install_mce_operator
 install_mce_operator: check-var-MCE_VERSION ## Install MultiCluster Engine Operator and create the MultiClusterEngine instance
 	@bash scripts/install_mce_operator.sh
+
+# Install Red Hat Advanced Cluster Management Operator via OLM
+# Note: the Multicluster Engine operator is installed automatically by the
+# ACM operator when the MultiClusterHub resource is created (per Red Hat docs);
+# use install_mce_operator instead if you only want standalone HCP/MCE.
+.PHONY: install_acm_operator
+install_acm_operator: check-var-ACM_VERSION check-var-ACM_ASSISTED_STORAGE_CLASS ## Install Red Hat Advanced Cluster Management Operator and create the MultiClusterHub instance
+	@bash scripts/install_acm_operator.sh
+
+# Provision a single-node OpenShift managed cluster via ACM (agent-based
+# installer on the hub). Requires the ACM hub (install_acm_operator).
+.PHONY: deploy_sno_acm
+deploy_sno_acm: check-var-SNO_CLUSTER_NAME check-var-SNO_BASE_DOMAIN check-var-SNO_BMC_HOST check-var-SNO_BMC_USERNAME check-var-SNO_BMC_PASSWORD check-var-SNO_NODE_MAC check-var-SNO_NODE_IP check-var-SNO_NODE_PREFIX check-var-SNO_NODE_GW check-var-SNO_NODE_DNS check-var-SNO_NODE_IFACE check-var-SNO_ROOT_DEVICE check-var-SNO_INSTALL_TIMEOUT check-var-SNO_RELEASE_IMAGE ## Deploy a single-node OpenShift managed cluster via ACM
+	@echo "Note: use a release image supported by the infrastructure operator"
+	@echo "(see the ACM support matrix)."
+	@bash scripts/deploy_sno_acm.sh
 
 # Install OpenShift Virtualization Operator via OLM
 .PHONY: install_openshift_virtualization
