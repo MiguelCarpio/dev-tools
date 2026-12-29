@@ -1,7 +1,7 @@
 # Local configuration files (contains sensitive data)
 # Only sno.example.sh is tracked, all other .sh files are git-ignored
-configs/*.sh
-!configs/sno.example.sh
+config/*.sh
+!config/sno.example.sh
 
 # Output directories
 out/

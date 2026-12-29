@@ -12,8 +12,8 @@
 # CONFIGURATION FILES
 # ============================================================================
 # Configuration can be provided via:
-# 1. Shell config file: Copy configs/sno.example.sh to configs/sno.local.sh,
-#    customize it, then: source configs/sno.local.sh && make deploy_sno
+# 1. Shell config file: Copy config/sno.example.sh to config/sno.local.sh,
+#    customize it, then: source config/sno.local.sh && make deploy_sno
 # 2. Environment variables: export SNO_BMC_HOST=... && make deploy_sno
 # 3. Command-line parameters: make deploy_sno SNO_BMC_HOST=...
 # 4. Editing the default values below (not recommended)
@@ -22,11 +22,11 @@
 # CONFIGURATION VARIABLES
 # ============================================================================
 # ALL configuration values must be provided via:
-# 1. Sourced config file (recommended): source configs/sno.local.sh
+# 1. Sourced config file (recommended): source config/sno.local.sh
 # 2. Environment variables: export SNO_BMC_HOST=...
 # 3. Command-line: make deploy_sno SNO_BMC_HOST=...
 #
-# ALL defaults are defined in: configs/sno.example.sh (SINGLE SOURCE OF TRUTH)
+# ALL defaults are defined in: config/sno.example.sh (SINGLE SOURCE OF TRUTH)
 # This Makefile contains NO defaults to avoid duplication/confusion.
 
 # User configuration variables (accept from environment only, no defaults)
@@ -626,9 +626,9 @@ install_openshift_virtualization: ## Install OpenShift Virtualization Operator a
 
 # setup_config, create_config_template, and create_bmc_credentials_template removed
 # New simplified workflow:
-#   1. cp configs/sno.example.sh configs/sno.local.sh
-#   2. vi configs/sno.local.sh
-#   3. source configs/sno.local.sh && make deploy_sno
+#   1. cp config/sno.example.sh config/sno.local.sh
+#   2. vi config/sno.local.sh
+#   3. source config/sno.local.sh && make deploy_sno
 # BMC credentials auto-fetched from Vault or set via SNO_BMC_USERNAME/PASSWORD
 
 .PHONY: help
@@ -637,9 +637,9 @@ help:
 	@echo "SNO (Single Node OpenShift) and RHOSO Deployment Makefile"
 	@echo ""
 	@echo "Setup:"
-	@echo "  1. cp configs/sno.example.sh configs/sno.local.sh"
-	@echo "  2. vi configs/sno.local.sh  # Configure your deployment"
-	@echo "  3. source configs/sno.local.sh"
+	@echo "  1. cp config/sno.example.sh config/sno.local.sh"
+	@echo "  2. vi config/sno.local.sh  # Configure your deployment"
+	@echo "  3. source config/sno.local.sh"
 	@echo ""
 	@echo "Note: BMC credentials auto-fetched from Vault if not set in environment"
 	@echo ""

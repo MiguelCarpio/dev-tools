@@ -18,12 +18,12 @@ This is a wrapper of:
 ### 1. Configure Deployment
 
 ```bash
-cp configs/sno.example.sh configs/sno.local.sh
-vi configs/sno.local.sh  # Set BMC host, network, and cluster details
-source configs/sno.local.sh
+cp config/sno.example.sh config/sno.local.sh
+vi config/sno.local.sh  # Set BMC host, network, and cluster details
+source config/sno.local.sh
 ```
 
-`configs/sno.example.sh` is the authoritative source for defaults and
+`config/sno.example.sh` is the authoritative source for defaults and
 documentation — the Makefile deliberately has no fallbacks for required
 variables; missing ones are caught by `make validate_config` or the
 per-target `check-var-*` gates.
@@ -73,7 +73,7 @@ make configure_vault_authentication    # Vault AppRole authentication
 
 ## Configuration
 
-See `configs/sno.example.sh` for all available options.
+See `config/sno.example.sh` for all available options.
 
 **Essential variables:**
 - `SNO_BMC_HOST` - iDRAC hostname or IP

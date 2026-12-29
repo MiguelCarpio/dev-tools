@@ -6,9 +6,9 @@
 # documents all available options and their recommended values.
 #
 # Usage:
-#   1. Copy this file: cp configs/sno.example.sh configs/sno.local.sh
+#   1. Copy this file: cp config/sno.example.sh config/sno.local.sh
 #   2. Edit sno.local.sh with your values
-#   3. Source it: source configs/sno.local.sh
+#   3. Source it: source config/sno.local.sh
 #   4. Deploy: make deploy_sno
 
 # ============================================================================
